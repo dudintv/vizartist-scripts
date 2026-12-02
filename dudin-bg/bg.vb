@@ -1,4 +1,4 @@
-RegisterPluginVersion(1,15,0)
+RegisterPluginVersion(1,16,0)
 
 Dim info As String = "
 Developer: Dmitry Dudin, dudin.tv
@@ -390,17 +390,21 @@ sub OnExecPerField()
 	sizeTreshold = GetParameterDouble("treshold")/100.0
 	fonChangeMode = GetParameterInt("fonChangeMode")
 	
+	Dim isSourceValid As Boolean = true
+	
 	GetSourceContainer()
 	If cSource == null Then
-		cBg.Active = false
-		exit sub
-	end if
+		isSourceValid = false
+	Else
+		GetSourceSize()
+		If cExactSource == null Then
+			isSourceValid = false
+		End If
+	End If
 	
-	GetSourceSize()
-	If cExactSource == null Then
-		cBg.Active = false
-		exit sub
-	end if
+	If NOT isSourceValid Then
+		size = CVertex(0, 0, 0)
+	End If
 	
 	CalcMinSize()
 	
@@ -423,8 +427,11 @@ sub OnExecPerField()
 	
 	'processing X
 	If mode == MODE_X OR mode == MODE_XY Then
-		If size.X < sizeTreshold Then
-			If GetParameterBool("hideByZero") Then
+		If NOT isSourceValid OR size.X < sizeTreshold Then
+			If xMin > 0 Then
+				cBg.Active = true
+				newSize.x = GetSizeConsideringOffSize("offWidth", xMin)
+			ElseIf GetParameterBool("hideByZero") Then
 				cBg.Active = false
 			Else
 				cBg.Active = true
@@ -440,8 +447,11 @@ sub OnExecPerField()
 	
 	'processing Y
 	If mode == MODE_Y OR mode == MODE_XY Then
-		If size.Y < sizeTreshold Then
-			If GetParameterBool("hideByZero") Then
+		If NOT isSourceValid OR size.Y < sizeTreshold Then
+			If yMin > 0 Then
+				cBg.Active = true
+				newSize.y = GetSizeConsideringOffSize("offHeight", yMin)
+			ElseIf GetParameterBool("hideByZero") Then
 				cBg.Active = false
 			Else
 				cBg.Active = true
@@ -457,8 +467,11 @@ sub OnExecPerField()
 	
 	'processing Z
 	If mode == MODE_Z Then
-		If size.Z < sizeTreshold Then
-			If GetParameterBool("hideByZero") Then
+		If NOT isSourceValid OR size.Z < sizeTreshold Then
+			If zMin > 0 Then
+				cBg.Active = true
+				newSize.z = zMin
+			ElseIf GetParameterBool("hideByZero") Then
 				cBg.Active = false
 				Exit Sub
 			Else
@@ -533,6 +546,10 @@ Sub GetSourceSize()
 End Sub
 
 Sub CalcMinSize()
+	modeMinX = GetParameterInt("xMinMode")
+	modeMinY = GetParameterInt("yMinMode")
+	modeMinZ = GetParameterInt("zMinMode")
+	
 	cMinX = GetParameterContainer("xMinContainer")
 	cMinY = GetParameterContainer("yMinContainer")
 	cMinZ = GetParameterContainer("zMinContainer")
@@ -552,16 +569,28 @@ Sub CalcMinSize()
 	
 	If modeMinY == 1 Then
 		yMin = GetParameterDouble("yMin")
-	ElseIF modeMinY == 2 AND cMinY <> null Then
+	ElseIf modeMinY == 2 AND cMinY <> null Then
 		minSize = GetLocalSize(cMinY, cBg)
-		yMin = minSize.Y/100.0
 		If minSize.X > sizeTreshold AND minSize.Y > sizeTreshold Then
-			yMin = minSize.Y/100.0  + GetParameterDouble("yMinAdd")/100.0
+			yMin = minSize.Y/100.0 + GetParameterDouble("yMinAdd")/100.0
 		Else
 			yMin = 0
 		End If
 	Else
 		yMin = 0
+	End If
+	
+	If modeMinZ == 1 Then
+		zMin = GetParameterDouble("zMin")
+	ElseIf modeMinZ == 2 AND cMinZ <> null Then
+		minSize = GetLocalSize(cMinZ, cBg)
+		If minSize.Z > sizeTreshold Then
+			zMin = minSize.Z/100.0 + GetParameterDouble("zMinAdd")/100.0
+		Else
+			zMin = 0
+		End If
+	Else
+		zMin = 0
 	End If
 End Sub
 
@@ -597,7 +626,7 @@ Sub CalcPosition()
 	alignX = GetParameterInt("positionAlignX")
 	alignY = GetParameterInt("positionAlignY")
 	
-	if GetParameterBool("positionX") OR GetParameterBool("positionY") then
+	if cExactSource <> null AND (GetParameterBool("positionX") OR GetParameterBool("positionY")) then
 		Dim arrExactSourceVertexes = GetLocalGabaritVertexes(cExactSource, cBg)
 		vSource1 = arrExactSourceVertexes[0]
 		vSource2 = arrExactSourceVertexes[1]
