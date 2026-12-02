@@ -1,5 +1,10 @@
 ## BG takes size from "this" container and change size of another container with calculation
 
+#### Version 1.16.0 (2 December 2026)
+
+* fix: respect min size with zero sizes
+* fix: don't hide bg with the corresponding checkbox is off
+
 #### Version 1.15.0 (7 Oktober 2026)
 
 * feature: "progress" as a controller for animations
